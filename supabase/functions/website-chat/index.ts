@@ -1,8 +1,9 @@
 // Website chat assistant for aiwithchanakian.com
-// Browser -> this function -> Claude API. The API key lives only in the
-// Supabase secret ANTHROPIC_API_KEY and is never sent to the browser.
+// Browser -> this function -> Google Gemini API (free tier). The API key lives
+// only in the Supabase secret GEMINI_API_KEY and is never sent to the browser.
 
-const MODEL = Deno.env.get("CHAT_MODEL") ?? "claude-haiku-5-5";
+const MODELS = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash,gemini-3.5-flash-lite")
+  .split(",").map((m) => m.trim()).filter(Boolean); // tried in order; next one used if a model's free quota is used up
 const ALLOWED_ORIGINS = [
   "https://aiwithchanakian.com",
   "https://www.aiwithchanakian.com",
@@ -71,7 +72,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   if (!origin || !ALLOWED_ORIGINS.includes(origin)) return json({ error: "Forbidden." }, 403, origin);
 
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return json({ error: "The assistant isn't switched on yet. Please message Chanakian on WhatsApp." }, 503, origin);
 
   // Per-IP rate limit
@@ -103,27 +104,37 @@ Deno.serve(async (req) => {
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "Empty message." }, 400, origin);
 
-  let res: Response;
-  try {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ model: MODEL, max_tokens: 400, system: SYSTEM, messages: msgs }),
-    });
-  } catch {
-    return json({ error: "Connection problem. Please try again." }, 502, origin);
-  }
-  if (!res.ok) {
-    console.error("Claude API error", res.status, await res.text());
-    return json({ error: "The assistant is busy. Please try again or message on WhatsApp." }, 502, origin);
-  }
-  const data = await res.json();
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: 1024, temperature: 0.6 },
+  });
+
   let text = "";
-  for (const b of data.content ?? []) if (b.type === "text") text += b.text;
+  for (const model of MODELS) {
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body,
+      });
+    } catch {
+      continue;
+    }
+    if (!res.ok) {
+      console.error("Gemini API error", model, res.status, await res.text());
+      continue; // e.g. 429 quota used up -> try the next model
+    }
+    const data = await res.json();
+    for (const p of data?.candidates?.[0]?.content?.parts ?? []) {
+      if (typeof p.text === "string" && !p.thought) text += p.text;
+    }
+    if (text.trim()) break;
+  }
+  if (!text.trim()) {
+    return json({ error: "The assistant is busy right now. Please message Chanakian on WhatsApp." }, 502, origin);
+  }
 
   const m = text.match(/\[\[RECOMMEND:([AB]\.0[1-3])\]\]/);
   const recommend = m && OFFERS.includes(m[1]) ? m[1] : null;

@@ -5,8 +5,8 @@
   var ENDPOINT = 'https://yztkcryvfekaotdjzubw.supabase.co/functions/v1/website-chat';
   var WHATSAPP = '918056327917';
   var CALENDLY = 'https://calendly.com/chanakian-p/30min';
-  var TITLE = 'Find your AI path';
-  var GREETING = "Hi! 👋 I'll help you find the right way to start with AI in 3 quick questions.\n\nFirst: are you working in a job, or do you run your own business?";
+  var TITLE = 'CK-AI Assistant';
+  var GREETING = "Hi! 👋 I'm CK-AI Assistant. I'll help you find the right way to start with AI in 3 quick questions.\n\nFirst: are you working in a job, or do you run your own business?";
   var OFFERS = {
     'A.01': 'AI Coworker Basics · ₹2,499',
     'A.02': 'Personal AI Coworker Setup · ₹7,999',
@@ -33,8 +33,8 @@
   var root = el('div', 'awc-root');
   var launcher = el('button', 'awc-launcher');
   launcher.type = 'button';
-  launcher.setAttribute('aria-label', 'Open AI assistant');
-  launcher.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.9 2 11.7c0 2.4 1.1 4.6 3 6.2L4.3 21l3.6-1.8c1.2.4 2.6.6 4.1.6 5.5 0 10-3.9 10-8.7S17.5 3 12 3z"/></svg><span>FIND YOUR AI PATH</span>';
+  launcher.setAttribute('aria-label', 'Talk to CK-AI Assistant');
+  launcher.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.9 2 11.7c0 2.4 1.1 4.6 3 6.2L4.3 21l3.6-1.8c1.2.4 2.6.6 4.1.6 5.5 0 10-3.9 10-8.7S17.5 3 12 3z"/></svg><span>TALK TO CK-AI ASSISTANT</span>';
 
   var panel = el('div', 'awc-panel');
   panel.setAttribute('role', 'dialog');
@@ -43,7 +43,7 @@
 
   var head = el('div', 'awc-head');
   var htxt = el('div', 'awc-head-txt');
-  htxt.appendChild(el('strong', null, TITLE.toUpperCase()));
+  htxt.appendChild(el('strong', null, 'CK-AI ASSISTANT'));
   htxt.appendChild(el('small', null, 'AI assistant · replies in seconds'));
   var acts = el('div', 'awc-head-actions');
   var resetBtn = el('button', 'awc-icon', '↺'); resetBtn.type = 'button'; resetBtn.title = 'Start over';

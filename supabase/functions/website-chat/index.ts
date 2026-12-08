@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   if (!origin || !ALLOWED_ORIGINS.includes(origin)) return json({ error: "Forbidden." }, 403, origin);
 
-  const key = Deno.env.get("GEMINI_API_KEY");
+  const key = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("Geminiapikey");
   if (!key) return json({ error: "The assistant isn't switched on yet. Please message Chanakian on WhatsApp." }, 503, origin);
 
   // Per-IP rate limit
